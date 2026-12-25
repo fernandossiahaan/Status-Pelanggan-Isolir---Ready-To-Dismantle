@@ -1,0 +1,913 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Monitoring Isolir | IDKO ECO JAYA ENERGI</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <!-- Lucide Icons CDN -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        slate: {
+                            850: '#151e2e',
+                            900: '#0f172a',
+                            950: '#080d1a',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #080d1a;
+            color: #e2e8f0;
+            font-family: 'Inter', sans-serif;
+            overflow-x: hidden;
+        }
+        /* Custom scrollbar untuk tabel & halaman */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0f172a;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #334155;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #475569;
+        }
+        .glass-card {
+            background: rgba(15, 23, 42, 0.85);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(51, 65, 85, 0.6);
+        }
+        .sortable-th {
+            cursor: pointer;
+            user-select: none;
+            transition: background-color 0.2s ease;
+        }
+        .sortable-th:hover {
+            background-color: rgba(51, 65, 85, 0.5);
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            height: 290px;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-blue-500 selection:text-white">
+
+    <!-- HEADER & FILTER BAR -->
+    <header class="sticky top-0 z-30 glass-card border-b border-slate-800/80 shadow-lg">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+            <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+                <!-- Brand & Title -->
+                <div class="flex items-start sm:items-center gap-3.5">
+                    <div class="p-2.5 rounded-xl bg-gradient-to-br from-blue-600 to-emerald-500 text-white shadow-lg shadow-blue-900/30 shrink-0">
+                        <i data-lucide="activity" class="w-6 h-6"></i>
+                    </div>
+                    <div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="text-xs font-semibold tracking-wider uppercase px-2 py-0.5 rounded-full bg-blue-500/15 text-blue-400 border border-blue-500/30">
+                                Laporan Home Connect (HC)
+                            </span>
+                            <span class="text-xs font-medium text-slate-400 flex items-center gap-1">
+                                <i data-lucide="calendar" class="w-3.5 h-3.5"></i> Per 25 Des 2026
+                            </span>
+                        </div>
+                        <h1 class="text-lg sm:text-xl font-bold text-white tracking-tight mt-1">
+                            DASHBOARD MONITORING ISOLIR <span class="text-slate-500 font-normal hidden sm:inline">|</span>
+                            <span class="text-emerald-400 block sm:inline">IDKO ECO JAYA ENERGI</span>
+                        </h1>
+                        <p class="text-xs text-slate-400">Wilayah Operasional: Jawa Tengah &bull; Sumber: 7 Sheet Detail Excel &amp; Ringkasan PDF</p>
+                    </div>
+                </div>
+
+                <!-- Station Filter Dropdown -->
+                <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+                    <label for="stationFilter" class="text-xs font-medium text-slate-400 flex items-center gap-1.5 whitespace-nowrap">
+                        <i data-lucide="filter" class="w-3.5 h-3.5 text-blue-400"></i> Filter Stasiun:
+                    </label>
+                    <div class="relative min-w-[230px]">
+                        <select id="stationFilter" class="w-full appearance-none bg-slate-900 border border-slate-700 hover:border-blue-500/60 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 text-slate-100 text-sm font-medium rounded-xl px-4 py-2.5 pr-10 transition-all outline-none cursor-pointer">
+                            <option value="ALL">Semua Stasiun (7 Sheet)</option>
+                        </select>
+                        <i data-lucide="chevron-down" class="w-4 h-4 text-slate-400 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- MAIN CONTENT -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+        <!-- SECTION 1: KPI UTAMA (DATA DETAIL EXCEL - DINAMIS) -->
+        <section>
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                <h2 class="text-sm font-semibold uppercase tracking-wider text-slate-300 flex items-center gap-2">
+                    <i data-lucide="database" class="w-4 h-4 text-blue-400"></i>
+                    KPI Utama (Data Detail Excel)
+                </h2>
+                <span id="activeFilterBadge" class="text-xs font-medium px-2.5 py-1 rounded-full bg-slate-800 text-slate-300 border border-slate-700">
+                    Menampilkan: Semua Stasiun (7 Sheet / 6 Nama Stasiun)
+                </span>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+                <!-- KPI 1: Total Isolir -->
+                <div class="glass-card rounded-2xl p-4 sm:p-5 border-t-2 border-t-blue-500 hover:border-slate-600 transition-all">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-medium text-slate-400">Total Isolir (Excel)</span>
+                        <div class="p-2 rounded-lg bg-blue-500/15 text-blue-400">
+                            <i data-lucide="users" class="w-4 h-4"></i>
+                        </div>
+                    </div>
+                    <div class="mt-3">
+                        <div id="kpiTotalIsolir" class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">2.142</div>
+                        <p id="kpiTotalSub" class="text-xs text-slate-400 mt-1">7 sheet / 6 nama stasiun</p>
+                    </div>
+                </div>
+
+                <!-- KPI 2: Paid -->
+                <div class="glass-card rounded-2xl p-4 sm:p-5 border-t-2 border-t-emerald-500 hover:border-slate-600 transition-all">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-medium text-slate-400">Status Bayar Paid</span>
+                        <div class="p-2 rounded-lg bg-emerald-500/15 text-emerald-400">
+                            <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+                        </div>
+                    </div>
+                    <div class="mt-3">
+                        <div class="flex items-baseline gap-2">
+                            <span id="kpiPaid" class="text-2xl sm:text-3xl font-extrabold text-emerald-400 tracking-tight">1.321</span>
+                            <span id="kpiPaidPct" class="text-xs font-semibold px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300">61,7%</span>
+                        </div>
+                        <p class="text-xs text-slate-400 mt-1">Dari total isolir terpilih</p>
+                    </div>
+                </div>
+
+                <!-- KPI 3: Free -->
+                <div class="glass-card rounded-2xl p-4 sm:p-5 border-t-2 border-t-amber-500 hover:border-slate-600 transition-all">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-medium text-slate-400">Status Bayar Free</span>
+                        <div class="p-2 rounded-lg bg-amber-500/15 text-amber-400">
+                            <i data-lucide="gift" class="w-4 h-4"></i>
+                        </div>
+                    </div>
+                    <div class="mt-3">
+                        <div class="flex items-baseline gap-2">
+                            <span id="kpiFree" class="text-2xl sm:text-3xl font-extrabold text-amber-400 tracking-tight">821</span>
+                            <span id="kpiFreePct" class="text-xs font-semibold px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300">38,3%</span>
+                        </div>
+                        <p class="text-xs text-slate-400 mt-1">Dari total isolir terpilih</p>
+                    </div>
+                </div>
+
+                <!-- KPI 4: ≥ 3 Bulan Up -->
+                <div class="glass-card rounded-2xl p-4 sm:p-5 border-t-2 border-t-rose-500 hover:border-slate-600 transition-all">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-medium text-slate-400">Isolir &ge; 3 Bulan Up</span>
+                        <div class="p-2 rounded-lg bg-rose-500/15 text-rose-400">
+                            <i data-lucide="alert-triangle" class="w-4 h-4"></i>
+                        </div>
+                    </div>
+                    <div class="mt-3">
+                        <div class="flex items-baseline gap-2">
+                            <span id="kpi3BlnUp" class="text-2xl sm:text-3xl font-extrabold text-rose-400 tracking-tight">1.597</span>
+                            <span id="kpi3BlnPct" class="text-xs font-semibold px-1.5 py-0.5 rounded bg-rose-500/15 text-rose-300">74,6%</span>
+                        </div>
+                        <p class="text-xs text-slate-400 mt-1">Prioritas tinggi tindak lanjut</p>
+                    </div>
+                </div>
+
+                <!-- KPI 5: Rata-rata Lama Isolir -->
+                <div class="glass-card rounded-2xl p-4 sm:p-5 border-t-2 border-t-indigo-500 hover:border-slate-600 transition-all sm:col-span-2 lg:col-span-1">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-medium text-slate-400">Rata-rata Lama Isolir</span>
+                        <div class="p-2 rounded-lg bg-indigo-500/15 text-indigo-400">
+                            <i data-lucide="clock" class="w-4 h-4"></i>
+                        </div>
+                    </div>
+                    <div class="mt-3">
+                        <div class="flex items-baseline gap-1.5">
+                            <span id="kpiAvgHari" class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">164,7</span>
+                            <span class="text-xs font-medium text-slate-400">hari</span>
+                        </div>
+                        <p id="kpiAvgSub" class="text-xs text-slate-400 mt-1">Median: 148 hari &bull; Max: 566 hari</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION 2: RINGKASAN POSISI HOME CONNECT (REFERENSI PDF) -->
+        <section class="glass-card rounded-2xl p-4 sm:p-5">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-4 pb-3 border-b border-slate-800">
+                <h2 class="text-sm font-semibold uppercase tracking-wider text-slate-300 flex items-center gap-2">
+                    <i data-lucide="file-text" class="w-4 h-4 text-emerald-400"></i>
+                    Ringkasan Posisi Home Connect (Referensi Laporan PDF — 25 Des 2026)
+                </h2>
+                <span class="text-[11px] font-medium px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                    Snapshot Nasional / Area IDKO
+                </span>
+            </div>
+
+            <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+                <div class="bg-slate-900/70 rounded-xl p-3.5 border border-slate-800/80">
+                    <p class="text-[11px] font-medium text-slate-400 uppercase tracking-wide">Total Pelanggan HC</p>
+                    <p class="text-xl font-bold text-white mt-1">8.427</p>
+                    <p class="text-xs text-emerald-400 font-medium mt-0.5 flex items-center gap-1">
+                        <span>&#9650; +1</span> <span class="text-slate-500 font-normal">dari kemarin</span>
+                    </p>
+                </div>
+                <div class="bg-slate-900/70 rounded-xl p-3.5 border border-slate-800/80">
+                    <p class="text-[11px] font-medium text-slate-400 uppercase tracking-wide">Pelanggan Aktif</p>
+                    <p class="text-xl font-bold text-emerald-400 mt-1">5.654</p>
+                    <p class="text-xs text-slate-400 mt-0.5">67,1% dari total</p>
+                </div>
+                <div class="bg-slate-900/70 rounded-xl p-3.5 border border-slate-800/80">
+                    <p class="text-[11px] font-medium text-slate-400 uppercase tracking-wide">Pelanggan Isolir (PDF)</p>
+                    <p class="text-xl font-bold text-rose-400 mt-1">2.222</p>
+                    <p class="text-xs text-rose-400 font-medium mt-0.5">26,4% <span class="text-amber-400">(&#9650; +37/hari)</span></p>
+                </div>
+                <div class="bg-slate-900/70 rounded-xl p-3.5 border border-slate-800/80">
+                    <p class="text-[11px] font-medium text-slate-400 uppercase tracking-wide">Dismantle</p>
+                    <p class="text-xl font-bold text-amber-400 mt-1">551</p>
+                    <p class="text-xs text-slate-400 mt-0.5">6,5% dari total</p>
+                </div>
+                <div class="bg-slate-900/70 rounded-xl p-3.5 border border-slate-800/80">
+                    <p class="text-[11px] font-medium text-slate-400 uppercase tracking-wide">WO Terbuka</p>
+                    <p class="text-xl font-bold text-blue-400 mt-1">81</p>
+                    <p class="text-xs text-slate-400 mt-0.5">80 antri tugas</p>
+                </div>
+                <div class="bg-slate-900/70 rounded-xl p-3.5 border border-slate-800/80">
+                    <p class="text-[11px] font-medium text-slate-400 uppercase tracking-wide">Tim Aktif (24 Des)</p>
+                    <p class="text-lg font-bold text-indigo-300 mt-1">5 Sales / 7 IKR</p>
+                    <p class="text-xs text-slate-400 mt-0.5">21 daftar &bull; 20 aktif</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION 3: VISUALISASI CHART.JS (2x2 GRID) -->
+        <section class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <!-- Chart 1: Stacked Bar Paid vs Free -->
+            <div class="glass-card rounded-2xl p-5 flex flex-col">
+                <div class="flex items-start justify-between mb-4">
+                    <div>
+                        <h3 class="text-sm font-bold text-white flex items-center gap-2">
+                            <i data-lucide="bar-chart-3" class="w-4 h-4 text-emerald-400"></i>
+                            Paid vs Free per Stasiun
+                        </h3>
+                        <p class="text-xs text-slate-400 mt-0.5">Perbandingan status pembayaran pelanggan isolir</p>
+                    </div>
+                    <span class="text-[10px] uppercase tracking-wider px-2 py-0.5 rounded bg-slate-800 text-slate-400 border border-slate-700">Stacked Bar</span>
+                </div>
+                <div class="chart-container flex-grow">
+                    <canvas id="chartPaidFree"></canvas>
+                </div>
+            </div>
+
+            <!-- Chart 2: Doughnut Lama Isolir -->
+            <div class="glass-card rounded-2xl p-5 flex flex-col">
+                <div class="flex items-start justify-between mb-4">
+                    <div>
+                        <h3 class="text-sm font-bold text-white flex items-center gap-2">
+                            <i data-lucide="pie-chart" class="w-4 h-4 text-rose-400"></i>
+                            Distribusi Lama Isolir
+                        </h3>
+                        <p class="text-xs text-slate-400 mt-0.5">Proporsi durasi 1 bulan, 2 bulan, dan 3 bulan up</p>
+                    </div>
+                    <span class="text-[10px] uppercase tracking-wider px-2 py-0.5 rounded bg-slate-800 text-slate-400 border border-slate-700">Doughnut</span>
+                </div>
+                <div class="chart-container flex-grow flex items-center justify-center">
+                    <canvas id="chartDuration"></canvas>
+                </div>
+            </div>
+
+            <!-- Chart 3: Horizontal Bar Brand ONT -->
+            <div class="glass-card rounded-2xl p-5 flex flex-col">
+                <div class="flex items-start justify-between mb-4">
+                    <div>
+                        <h3 class="text-sm font-bold text-white flex items-center gap-2">
+                            <i data-lucide="router" class="w-4 h-4 text-blue-400"></i>
+                            Distribusi Brand ONT
+                        </h3>
+                        <p class="text-xs text-slate-400 mt-0.5">Jumlah perangkat ONT berdasarkan merek</p>
+                    </div>
+                    <span class="text-[10px] uppercase tracking-wider px-2 py-0.5 rounded bg-slate-800 text-slate-400 border border-slate-700">Horizontal Bar</span>
+                </div>
+                <div class="chart-container flex-grow">
+                    <canvas id="chartOnt"></canvas>
+                </div>
+            </div>
+
+            <!-- Chart 4: Bar Rata-rata Lama Isolir -->
+            <div class="glass-card rounded-2xl p-5 flex flex-col">
+                <div class="flex items-start justify-between mb-4">
+                    <div>
+                        <h3 class="text-sm font-bold text-white flex items-center gap-2">
+                            <i data-lucide="timer" class="w-4 h-4 text-amber-400"></i>
+                            Rata-rata Lama Isolir (Hari) per Stasiun
+                        </h3>
+                        <p class="text-xs text-slate-400 mt-0.5">Durasi rata-rata hari sejak pelanggan terisolir</p>
+                    </div>
+                    <span class="text-[10px] uppercase tracking-wider px-2 py-0.5 rounded bg-slate-800 text-slate-400 border border-slate-700">Bar Chart</span>
+                </div>
+                <div class="chart-container flex-grow">
+                    <canvas id="chartAvgDays"></canvas>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION 4: DISTRIBUSI PAKET & REGISTRASI (MINI SUMMARY) -->
+        <section class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="glass-card rounded-2xl p-4 sm:p-5">
+                <h3 class="text-xs font-bold uppercase tracking-wider text-slate-300 mb-3 flex items-center gap-2">
+                    <i data-lucide="package" class="w-4 h-4 text-blue-400"></i>
+                    Distribusi Tipe Paket (Keseluruhan)
+                </h3>
+                <div class="space-y-2.5">
+                    <div>
+                        <div class="flex justify-between text-xs mb-1">
+                            <span class="text-slate-300 font-medium">Reguler</span>
+                            <span class="text-white font-semibold">2.133 <span class="text-slate-400 font-normal">(99,6%)</span></span>
+                        </div>
+                        <div class="w-full bg-slate-800 rounded-full h-2">
+                            <div class="bg-blue-500 h-2 rounded-full" style="width: 99.6%"></div>
+                        </div>
+                    </div>
+                    <div>
+                        <div class="flex justify-between text-xs mb-1">
+                            <span class="text-slate-300 font-medium">Fasum</span>
+                            <span class="text-white font-semibold">5 <span class="text-slate-400 font-normal">(0,2%)</span></span>
+                        </div>
+                        <div class="w-full bg-slate-800 rounded-full h-2">
+                            <div class="bg-emerald-500 h-2 rounded-full" style="width: 1%"></div>
+                        </div>
+                    </div>
+                    <div>
+                        <div class="flex justify-between text-xs mb-1">
+                            <span class="text-slate-300 font-medium">Retensi</span>
+                            <span class="text-white font-semibold">4 <span class="text-slate-400 font-normal">(0,2%)</span></span>
+                        </div>
+                        <div class="w-full bg-slate-800 rounded-full h-2">
+                            <div class="bg-amber-500 h-2 rounded-full" style="width: 1%"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="glass-card rounded-2xl p-4 sm:p-5">
+                <h3 class="text-xs font-bold uppercase tracking-wider text-slate-300 mb-3 flex items-center gap-2">
+                    <i data-lucide="user-plus" class="w-4 h-4 text-emerald-400"></i>
+                    Distribusi Tipe Registrasi (Keseluruhan)
+                </h3>
+                <div class="space-y-2.5">
+                    <div>
+                        <div class="flex justify-between text-xs mb-1">
+                            <span class="text-slate-300 font-medium">SALES</span>
+                            <span class="text-white font-semibold">2.108 <span class="text-slate-400 font-normal">(98,4%)</span></span>
+                        </div>
+                        <div class="w-full bg-slate-800 rounded-full h-2">
+                            <div class="bg-emerald-500 h-2 rounded-full" style="width: 98.4%"></div>
+                        </div>
+                    </div>
+                    <div>
+                        <div class="flex justify-between text-xs mb-1">
+                            <span class="text-slate-300 font-medium">Tidak Diketahui</span>
+                            <span class="text-white font-semibold">24 <span class="text-slate-400 font-normal">(1,1%)</span></span>
+                        </div>
+                        <div class="w-full bg-slate-800 rounded-full h-2">
+                            <div class="bg-slate-500 h-2 rounded-full" style="width: 2.5%"></div>
+                        </div>
+                    </div>
+                    <div>
+                        <div class="flex justify-between text-xs mb-1">
+                            <span class="text-slate-300 font-medium">WEB</span>
+                            <span class="text-white font-semibold">10 <span class="text-slate-400 font-normal">(0,5%)</span></span>
+                        </div>
+                        <div class="w-full bg-slate-800 rounded-full h-2">
+                            <div class="bg-indigo-500 h-2 rounded-full" style="width: 1.5%"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION 5: TABEL RINCIAN PER STASIUN (SORTABLE & SEARCHABLE) -->
+        <section class="glass-card rounded-2xl overflow-hidden">
+            <div class="p-4 sm:p-5 border-b border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                    <h2 class="text-sm font-bold text-white flex items-center gap-2">
+                        <i data-lucide="table" class="w-4 h-4 text-blue-400"></i>
+                        Rincian Per Stasiun (7 Sheet Source)
+                    </h2>
+                    <p class="text-xs text-slate-400 mt-0.5">Klik judul kolom untuk mengurutkan data</p>
+                </div>
+                <div class="relative w-full sm:w-64">
+                    <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                    <input type="text" id="tableSearch" placeholder="Cari stasiun / merek ONT..." class="w-full bg-slate-900 border border-slate-700 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 text-slate-200 text-xs rounded-xl pl-9 pr-3 py-2.5 outline-none transition-all">
+                </div>
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="bg-slate-900/90 text-[11px] uppercase tracking-wider text-slate-400 border-b border-slate-800">
+                            <th class="py-3.5 px-4 font-semibold sortable-th" data-sort="name">Stasiun <span class="sort-icon ml-1 opacity-50">↕</span></th>
+                            <th class="py-3.5 px-4 font-semibold text-right sortable-th" data-sort="total">Total <span class="sort-icon ml-1 opacity-50">↕</span></th>
+                            <th class="py-3.5 px-4 font-semibold text-right sortable-th" data-sort="paid">Paid <span class="sort-icon ml-1 opacity-50">↕</span></th>
+                            <th class="py-3.5 px-4 font-semibold text-right sortable-th" data-sort="free">Free <span class="sort-icon ml-1 opacity-50">↕</span></th>
+                            <th class="py-3.5 px-4 font-semibold text-right sortable-th" data-sort="m1">1 Bln <span class="sort-icon ml-1 opacity-50">↕</span></th>
+                            <th class="py-3.5 px-4 font-semibold text-right sortable-th" data-sort="m2">2 Bln <span class="sort-icon ml-1 opacity-50">↕</span></th>
+                            <th class="py-3.5 px-4 font-semibold text-right sortable-th" data-sort="m3">3 Bln Up <span class="sort-icon ml-1 opacity-50">↕</span></th>
+                            <th class="py-3.5 px-4 font-semibold text-right sortable-th" data-sort="avgDays">Avg Hari <span class="sort-icon ml-1 opacity-50">↕</span></th>
+                            <th class="py-3.5 px-4 font-semibold text-right sortable-th" data-sort="maxDays">Max Hari <span class="sort-icon ml-1 opacity-50">↕</span></th>
+                            <th class="py-3.5 px-4 font-semibold">Rincian Brand ONT</th>
+                        </tr>
+                    </thead>
+                    <tbody id="stationTableBody" class="divide-y divide-slate-800/70 text-sm">
+                        <!-- Diisi dinamis oleh JavaScript -->
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="border-t border-slate-800/80 bg-slate-950/90 mt-8">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-400">
+            <div class="text-center sm:text-left">
+                <p class="font-medium text-slate-300">IDKO ECO JAYA ENERGI &bull; Jawa Tengah</p>
+                <p class="mt-0.5">Dashboard Monitoring Isolir Home Connect (HC) &mdash; Data per 25 Desember 2026</p>
+            </div>
+            <div class="flex items-center gap-2.5 px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-800">
+                <i data-lucide="github" class="w-4 h-4 text-emerald-400"></i>
+                <span class="font-medium text-slate-200">Siap di-deploy ke GitHub Pages (<code class="text-emerald-400 font-mono">index.html</code>)</span>
+            </div>
+        </div>
+    </footer>
+
+    <!-- JAVASCRIPT LOGIC & DATA -->
+    <script>
+        // Data Akurat dari Excel (7 Sheet Source)
+        const stationData = [
+            {
+                id: 'butuh',
+                name: 'ST. Butuh',
+                total: 520,
+                paid: 202,
+                free: 318,
+                m1: 52,
+                m2: 37,
+                m3: 431,
+                avgDays: 148.2,
+                maxDays: 414,
+                ont: { huawei: 284, nokia: 234, comnect: 0, fiberhome: 0, unknown: 2 },
+                ontLabel: 'huawei 284, nokia 234, unknown 2'
+            },
+            {
+                id: 'sragi',
+                name: 'ST. Sragi',
+                total: 441,
+                paid: 282,
+                free: 159,
+                m1: 113,
+                m2: 40,
+                m3: 288,
+                avgDays: 153.3,
+                maxDays: 472,
+                ont: { huawei: 148, nokia: 284, comnect: 0, fiberhome: 8, unknown: 1 },
+                ontLabel: 'nokia 284, huawei 148, fiberhome 8, unknown 1'
+            },
+            {
+                id: 'pekalongan_kota',
+                name: 'ST. Pekalongan Kota',
+                total: 361,
+                paid: 275,
+                free: 86,
+                m1: 44,
+                m2: 16,
+                m3: 301,
+                avgDays: 231.9,
+                maxDays: 566,
+                ont: { huawei: 62, nokia: 99, comnect: 192, fiberhome: 3, unknown: 5 },
+                ontLabel: 'comnect 192, nokia 99, huawei 62, fiberhome 3, unknown 5'
+            },
+            {
+                id: 'balapulang',
+                name: 'ST. Balapulang',
+                total: 354,
+                paid: 203,
+                free: 151,
+                m1: 74,
+                m2: 22,
+                m3: 258,
+                avgDays: 139.8,
+                maxDays: 359,
+                ont: { huawei: 352, nokia: 0, comnect: 0, fiberhome: 0, unknown: 2 },
+                ontLabel: 'huawei 352, unknown 2'
+            },
+            {
+                id: 'slawi',
+                name: 'ST. Slawi',
+                total: 309,
+                paid: 246,
+                free: 63,
+                m1: 86,
+                m2: 16,
+                m3: 207,
+                avgDays: 158.1,
+                maxDays: 408,
+                ont: { huawei: 305, nokia: 0, comnect: 0, fiberhome: 0, unknown: 4 },
+                ontLabel: 'huawei 305, unknown 4'
+            },
+            {
+                id: 'margasari',
+                name: 'ST. Margasari',
+                total: 133,
+                paid: 93,
+                free: 40,
+                m1: 31,
+                m2: 14,
+                m3: 88,
+                avgDays: 156.1,
+                maxDays: 399,
+                ont: { huawei: 130, nokia: 0, comnect: 0, fiberhome: 0, unknown: 3 },
+                ontLabel: 'huawei 130, unknown 3'
+            },
+            {
+                id: 'kab_pekalongan',
+                name: 'ST. KAB. PEKALONGAN',
+                total: 24,
+                paid: 20,
+                free: 4,
+                m1: 0,
+                m2: 0,
+                m3: 24,
+                avgDays: 223.8,
+                maxDays: 518,
+                ont: { huawei: 0, nokia: 0, comnect: 23, fiberhome: 0, unknown: 1 },
+                ontLabel: 'comnect 23, unknown 1'
+            }
+        ];
+
+        // Global State
+        let currentFilter = 'ALL';
+        let sortColumn = 'total';
+        let sortAsc = false;
+        let searchQuery = '';
+
+        // Chart Instances
+        let chartPaidFree, chartDuration, chartOnt, chartAvgDays;
+
+        // Format Angka Indonesia
+        const fmtNum = (n) => n.toLocaleString('id-ID');
+        const fmtDec = (n) => n.toLocaleString('id-ID', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+
+        // Konfigurasi Default Chart.js untuk Dark Mode
+        Chart.defaults.color = '#94a3b8';
+        Chart.defaults.font.family = "'Inter', sans-serif";
+        Chart.defaults.borderColor = 'rgba(51, 65, 85, 0.4)';
+
+        // Populate Dropdown Filter
+        function initFilterDropdown() {
+            const select = document.getElementById('stationFilter');
+            stationData.forEach(s => {
+                const opt = document.createElement('option');
+                opt.value = s.id;
+                opt.textContent = `${s.name} (${fmtNum(s.total)})`;
+                select.appendChild(opt);
+            });
+
+            select.addEventListener('change', (e) => {
+                currentFilter = e.target.value;
+                updateDashboard();
+            });
+        }
+
+        // Get Filtered Data
+        function getActiveStations() {
+            if (currentFilter === 'ALL') return stationData;
+            return stationData.filter(s => s.id === currentFilter);
+        }
+
+        // Update KPI Cards
+        function updateKPIs(active) {
+            const total = active.reduce((sum, s) => sum + s.total, 0);
+            const paid = active.reduce((sum, s) => sum + s.paid, 0);
+            const free = active.reduce((sum, s) => sum + s.free, 0);
+            const m3 = active.reduce((sum, s) => sum + s.m3, 0);
+            const maxDays = Math.max(...active.map(s => s.maxDays));
+
+            // Gunakan rata-rata tertimbang berdasarkan total pelanggan jika ALL, atau nilai asli jika 1 stasiun
+            let avgDays = 164.7;
+            let avgSub = 'Median: 148 hari • Max: 566 hari';
+            if (currentFilter !== 'ALL' && active.length === 1) {
+                avgDays = active[0].avgDays;
+                avgSub = `Max Lama Isolir: ${maxDays} hari`;
+            }
+
+            document.getElementById('kpiTotalIsolir').textContent = fmtNum(total);
+            document.getElementById('kpiTotalSub').textContent = currentFilter === 'ALL'
+                ? '7 sheet / 6 nama stasiun'
+                : `Stasiun: ${active[0].name}`;
+
+            document.getElementById('kpiPaid').textContent = fmtNum(paid);
+            document.getElementById('kpiPaidPct').textContent = `${fmtDec((paid / total) * 100)}%`;
+
+            document.getElementById('kpiFree').textContent = fmtNum(free);
+            document.getElementById('kpiFreePct').textContent = `${fmtDec((free / total) * 100)}%`;
+
+            document.getElementById('kpi3BlnUp').textContent = fmtNum(m3);
+            document.getElementById('kpi3BlnPct').textContent = `${fmtDec((m3 / total) * 100)}%`;
+
+            document.getElementById('kpiAvgHari').textContent = fmtDec(avgDays);
+            document.getElementById('kpiAvgSub').textContent = avgSub;
+
+            document.getElementById('activeFilterBadge').textContent = currentFilter === 'ALL'
+                ? 'Menampilkan: Semua Stasiun (7 Sheet / 6 Nama Stasiun)'
+                : `Menampilkan: ${active[0].name}`;
+        }
+
+        // Update 4 Charts
+        function updateCharts(active) {
+            const labels = active.map(s => s.name.replace('ST. ', ''));
+            const paidData = active.map(s => s.paid);
+            const freeData = active.map(s => s.free);
+            const avgDaysData = active.map(s => s.avgDays);
+
+            const sumM1 = active.reduce((sum, s) => sum + s.m1, 0);
+            const sumM2 = active.reduce((sum, s) => sum + s.m2, 0);
+            const sumM3 = active.reduce((sum, s) => sum + s.m3, 0);
+
+            const ontTotals = {
+                huawei: active.reduce((sum, s) => sum + s.ont.huawei, 0),
+                nokia: active.reduce((sum, s) => sum + s.ont.nokia, 0),
+                comnect: active.reduce((sum, s) => sum + s.ont.comnect, 0),
+                unknown: active.reduce((sum, s) => sum + s.ont.unknown, 0),
+                fiberhome: active.reduce((sum, s) => sum + s.ont.fiberhome, 0),
+            };
+
+            // 1. Stacked Bar: Paid vs Free
+            if (chartPaidFree) chartPaidFree.destroy();
+            chartPaidFree = new Chart(document.getElementById('chartPaidFree'), {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [
+                        {
+                            label: 'Paid',
+                            data: paidData,
+                            backgroundColor: '#10b981',
+                            borderRadius: 4,
+                        },
+                        {
+                            label: 'Free',
+                            data: freeData,
+                            backgroundColor: '#f59e0b',
+                            borderRadius: 4,
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'top', labels: { usePointStyle: true, boxWidth: 8 } },
+                        tooltip: {
+                            backgroundColor: '#0f172a',
+                            borderColor: '#334155',
+                            borderWidth: 1,
+                            padding: 10
+                        }
+                    },
+                    scales: {
+                        x: { stacked: true, grid: { display: false } },
+                        y: { stacked: true, beginAtZero: true }
+                    }
+                }
+            });
+
+            // 2. Doughnut: Lama Isolir
+            if (chartDuration) chartDuration.destroy();
+            chartDuration = new Chart(document.getElementById('chartDuration'), {
+                type: 'doughnut',
+                data: {
+                    labels: ['3 Bulan Up', '1 Bulan', '2 Bulan'],
+                    datasets: [{
+                        data: [sumM3, sumM1, sumM2],
+                        backgroundColor: ['#f43f5e', '#3b82f6', '#f59e0b'],
+                        borderColor: '#0f172a',
+                        borderWidth: 3,
+                        hoverOffset: 6
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: '62%',
+                    plugins: {
+                        legend: { position: 'right', labels: { usePointStyle: true, boxWidth: 10, padding: 14 } },
+                        tooltip: {
+                            backgroundColor: '#0f172a',
+                            borderColor: '#334155',
+                            borderWidth: 1,
+                            callbacks: {
+                                label: function(ctx) {
+                                    const total = sumM1 + sumM2 + sumM3;
+                                    const pct = total > 0 ? ((ctx.raw / total) * 100).toFixed(1) : 0;
+                                    return ` ${ctx.label}: ${fmtNum(ctx.raw)} (${pct}%)`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+
+            // 3. Horizontal Bar: Brand ONT
+            if (chartOnt) chartOnt.destroy();
+            chartOnt = new Chart(document.getElementById('chartOnt'), {
+                type: 'bar',
+                data: {
+                    labels: ['Huawei', 'Nokia', 'Comnect', 'Tidak Diketahui', 'Fiberhome'],
+                    datasets: [{
+                        label: 'Jumlah Unit',
+                        data: [ontTotals.huawei, ontTotals.nokia, ontTotals.comnect, ontTotals.unknown, ontTotals.fiberhome],
+                        backgroundColor: ['#3b82f6', '#10b981', '#8b5cf6', '#64748b', '#f59e0b'],
+                        borderRadius: 6,
+                        barThickness: 22
+                    }]
+                },
+                options: {
+                    indexAxis: 'y',
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            backgroundColor: '#0f172a',
+                            borderColor: '#334155',
+                            borderWidth: 1
+                        }
+                    },
+                    scales: {
+                        x: { beginAtZero: true },
+                        y: { grid: { display: false } }
+                    }
+                }
+            });
+
+            // 4. Bar: Rata-rata Lama Isolir (Hari)
+            if (chartAvgDays) chartAvgDays.destroy();
+            chartAvgDays = new Chart(document.getElementById('chartAvgDays'), {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Rata-rata (Hari)',
+                        data: avgDaysData,
+                        backgroundColor: avgDaysData.map(v => v >= 200 ? '#f43f5e' : '#3b82f6'),
+                        borderRadius: 6
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            backgroundColor: '#0f172a',
+                            borderColor: '#334155',
+                            borderWidth: 1,
+                            callbacks: {
+                                label: (ctx) => ` ${fmtDec(ctx.raw)} hari`
+                            }
+                        }
+                    },
+                    scales: {
+                        x: { grid: { display: false } },
+                        y: { beginAtZero: true }
+                    }
+                }
+            });
+        }
+
+        // Render Tabel Rincian
+        function renderTable() {
+            const tbody = document.getElementById('stationTableBody');
+            let rows = getActiveStations().filter(s => {
+                const q = searchQuery.toLowerCase();
+                return s.name.toLowerCase().includes(q) || s.ontLabel.toLowerCase().includes(q);
+            });
+
+            // Sorting
+            rows.sort((a, b) => {
+                let valA = a[sortColumn];
+                let valB = b[sortColumn];
+                if (typeof valA === 'string') {
+                    return sortAsc ? valA.localeCompare(valB) : valB.localeCompare(valA);
+                }
+                return sortAsc ? valA - valB : valB - valA;
+            });
+
+            if (rows.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="10" class="py-8 text-center text-slate-400">Tidak ada data stasiun yang cocok dengan pencarian.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = rows.map(s => {
+                const paidPct = ((s.paid / s.total) * 100).toFixed(1);
+                const m3Pct = ((s.m3 / s.total) * 100).toFixed(1);
+                const avgBadge = s.avgDays >= 200
+                    ? 'bg-rose-500/15 text-rose-400 border-rose-500/30'
+                    : 'bg-blue-500/15 text-blue-400 border-blue-500/30';
+
+                return `
+                    <tr class="hover:bg-slate-800/40 transition-colors">
+                        <td class="py-3.5 px-4 font-semibold text-white whitespace-nowrap">${s.name}</td>
+                        <td class="py-3.5 px-4 text-right font-bold text-white">${fmtNum(s.total)}</td>
+                        <td class="py-3.5 px-4 text-right text-emerald-400 font-medium">${fmtNum(s.paid)} <span class="text-[10px] text-slate-500 block">${paidPct}%</span></td>
+                        <td class="py-3.5 px-4 text-right text-amber-400 font-medium">${fmtNum(s.free)}</td>
+                        <td class="py-3.5 px-4 text-right text-slate-300">${fmtNum(s.m1)}</td>
+                        <td class="py-3.5 px-4 text-right text-slate-300">${fmtNum(s.m2)}</td>
+                        <td class="py-3.5 px-4 text-right text-rose-400 font-semibold">${fmtNum(s.m3)} <span class="text-[10px] text-slate-500 block">${m3Pct}%</span></td>
+                        <td class="py-3.5 px-4 text-right">
+                            <span class="px-2 py-0.5 rounded-md text-xs font-semibold border ${avgBadge}">${fmtDec(s.avgDays)}</span>
+                        </td>
+                        <td class="py-3.5 px-4 text-right text-slate-300 font-mono text-xs">${fmtNum(s.maxDays)}</td>
+                        <td class="py-3.5 px-4 text-xs text-slate-400 max-w-xs">${s.ontLabel}</td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        // Update Keseluruhan
+        function updateDashboard() {
+            const active = getActiveStations();
+            updateKPIs(active);
+            updateCharts(active);
+            renderTable();
+        }
+
+        // Setup Sorting & Search Listeners
+        function initTableControls() {
+            document.getElementById('tableSearch').addEventListener('input', (e) => {
+                searchQuery = e.target.value;
+                renderTable();
+            });
+
+            document.querySelectorAll('.sortable-th').forEach(th => {
+                th.addEventListener('click', () => {
+                    const col = th.dataset.sort;
+                    if (sortColumn === col) {
+                        sortAsc = !sortAsc;
+                    } else {
+                        sortColumn = col;
+                        sortAsc = col === 'name';
+                    }
+
+                    // Update visual sort icon
+                    document.querySelectorAll('.sortable-th .sort-icon').forEach(icon => {
+                        icon.textContent = '↕';
+                        icon.classList.add('opacity-50');
+                    });
+                    const activeIcon = th.querySelector('.sort-icon');
+                    activeIcon.textContent = sortAsc ? '↑' : '↓';
+                    activeIcon.classList.remove('opacity-50');
+
+                    renderTable();
+                });
+            });
+        }
+
+        // Inisialisasi saat halaman dimuat
+        window.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+            initFilterDropdown();
+            initTableControls();
+            updateDashboard();
+        });
+    </script>
+</body>
+</html>
